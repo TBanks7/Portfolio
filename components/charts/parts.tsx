@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-export const fillVar = ["var(--dot-base)", "var(--dot-accent)", "var(--dot-third)", "var(--dot-faint)"];
+export const fillVar = ["var(--dot-base)", "var(--dot-accent)", "var(--dot-third)", "var(--dot-faint)", "var(--dot-fourth)", "var(--dot-fifth)"];
 
 /** Width of the element, so charts are drawn at true size and their text never scales. */
 export function useWidth(initial = 900) {

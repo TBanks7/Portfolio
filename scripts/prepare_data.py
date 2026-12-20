@@ -13,9 +13,6 @@ written coursework report, and the gym schema, which comes from its SQL.
 import glob, json, math, os, re, sys, zipfile
 import numpy as np
 import pandas as pd
-from sklearn.cluster import KMeans
-from sklearn.metrics import silhouette_score
-from sklearn.preprocessing import StandardScaler
 
 N = 579            # 284,807 payments / 492 frauds, rounded
 W, H = 1000, 800   # drawing box shared by every layout
@@ -28,7 +25,7 @@ fields, charts = {}, {}
 
 
 def field(slug, pts, labels, r=8.5):
-    """pts: list of (x, y, colour) with colour 0 base, 1 accent, 2 third, 3 muted."""
+    """pts: list of (x, y, colour) with colour 0 base, 1 accent, 2 third, 3 muted, 4 fourth, 5 fifth."""
     assert len(pts) == N, (slug, len(pts))
     fields[slug] = {
         "r": r,
@@ -62,33 +59,49 @@ charts["credit-card-fraud"] = {
     ]
 }
 
-# 2. Climate: k-means on NASA POWER normals ------------------------------------
-cl = pd.read_csv(os.path.join(HERE, "raw", "climate.csv"))
-feats = ["temp", "temp_range", "precip", "humidity", "wind", "solar"]
-X = StandardScaler().fit_transform(cl[feats])
-runs = {k: KMeans(k, n_init=20, random_state=42).fit(X) for k in range(2, 10)}
-sil = {k: float(silhouette_score(X, m.labels_)) for k, m in runs.items()}
-best = max(sil, key=sil.get)
-cl["raw"] = runs[best].labels_
-mean = cl.groupby("raw")[feats].mean()
-assert best == 3, best
-cold = mean.temp.idxmin()
-wet = mean.drop(cold).precip.idxmax()
-dry = ({0, 1, 2} - {cold, wet}).pop()
-names = {cold: (0, "Cold and seasonal"), dry: (1, "Hot and dry"), wet: (2, "Warm and wet")}
-cl["c"] = cl.raw.map(lambda r: names[r][0])
-mx = lambda lon: W * (lon + 180) / 360
-my = lambda lat: 130 + (84 - lat) / 144 * 560
-field("climate-clustering", [(mx(a), my(b), c) for a, b, c in zip(cl.lon, cl.lat, cl.c)], [], r=9)
+# 2. Climate: five k-means groups across Nigeria ------------------------------
+# Made by scripts/nigeria_climate.py from the project's own code.
+cells = pd.read_csv(os.path.join(HERE, "raw", "nigeria_cells.csv"))
+scores = pd.read_csv(os.path.join(HERE, "raw", "nigeria_scores.csv"))
+land = cells.dropna().copy()
+sea = cells[cells.cluster.isna()]
+bands = [("Uplands", 5), ("Wet south", 0), ("Middle belt", 2), ("Savanna", 4), ("Sahel", 1)]  # in order of mean latitude
+land["c"] = land.cluster.astype(int).map(lambda i: bands[i][1])
+row = 28                                          # one 0.5 degree step of latitude
+col = row * 0.625 * math.cos(math.radians(9)) / 0.5  # 0.625 degrees of longitude, true shape at 9N
+mx = lambda lon: 22 + (lon - cells.lon.min()) / 0.625 * col
+my = lambda lat: 128 + (cells.lat.max() - lat) / 0.5 * row
+pts = [(mx(a), my(b), c) for a, b, c in zip(land.lon, land.lat, land.c)]
+pts += [(mx(a), my(b), 3) for a, b in zip(sea.lon, sea.lat)]
+# The dots left over draw the rain that falls at each latitude, split between the groups it falls on.
+by_lat = land.groupby("lat")
+rain = by_lat.precip_total.mean()
+per_row = share(rain, N - len(pts))
+for lat, n in zip(rain.index, per_row):
+    groups = by_lat.get_group(lat).groupby("c").agg(rain=("precip_total", "sum"), lon=("lon", "mean")).sort_values("lon")
+    hues = np.repeat(groups.index.to_numpy(), share(groups.rain, n))
+    pts += [(W - 18 - 19.5 * (per_row.max() - 1 - i), my(lat), c) for i, c in enumerate(hues)]
+print("climate: one rain dot =", round(rain.sum() / per_row.sum()), "mm, longest row", per_row.max())
+field("climate-clustering", pts, [
+    (22, 92, "Nigeria and its borders", "start"),
+    (W - 18 - 19.5 * (per_row.max() - 1), 92, "Rain in a year", "start"),
+    (22, my(cells.lat.min()) + 44, "Gulf of Guinea", "start"),
+], r=8.5)
+mean = land.groupby("cluster")[["t2m_mean", "t2m_annual_range", "precip_total", "dry_months", "rh2m_mean"]].mean()
+spread = ((land.lat - land.lat.mean()) ** 2).sum()
+within = sum(((g.lat - g.lat.mean()) ** 2).sum() for _, g in land.groupby("cluster"))
 charts["climate-clustering"] = {
-    "silhouette": [{"k": k, "score": round(v, 3)} for k, v in sil.items()],
+    "silhouette": [{"k": int(k), "score": float(v)} for k, v in zip(scores.k, scores.silhouette)],
+    "latitudeExplained": round(float(1 - within / spread), 3),
     "clusters": [
-        {"name": names[r][1], "colour": names[r][0], "points": int((cl.raw == r).sum()),
-         **{f: round(float(mean.loc[r, f]), 1) for f in feats}}
-        for r in sorted(names, key=lambda r: names[r][0])
+        {"name": name, "colour": colour, "cells": int((land.cluster == i).sum()),
+         **{f: round(float(v), 1) for f, v in mean.loc[i].items()}}
+        for i, (name, colour) in enumerate(bands)
     ],
-    "points": [[round(a, 1), round(b, 1), int(c), round(t, 1), round(p, 1)]
-               for a, b, c, t, p in zip(cl.lon, cl.lat, cl.c, cl.temp, cl.precip)],
+    # lon, lat, group colour (3 = sea), mean temperature, yearly rain, dry months
+    "points": [[lon, lat, int(c), round(t, 1), round(p), int(d)] for lon, lat, c, t, p, d in
+               zip(land.lon, land.lat, land.c, land.t2m_mean, land.precip_total, land.dry_months)]
+              + [[lon, lat, 3] for lon, lat in zip(sea.lon, sea.lat)],
 }
 
 # 3. FootyStats: xG against progressive carries --------------------------------

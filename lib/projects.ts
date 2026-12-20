@@ -9,7 +9,7 @@ export type Slug =
   | "billionaire-wealth"
   | "gym-database";
 
-export type Key = { colour: 0 | 1 | 2 | 3; label: string };
+export type Key = { colour: 0 | 1 | 2 | 3 | 4 | 5; label: string };
 
 export type Project = {
   slug: Slug;
@@ -79,41 +79,44 @@ export const projects: Project[] = [
   {
     slug: "climate-clustering",
     title: "NASA climate clustering",
-    tools: ["Python", "scikit-learn"],
-    finding: "Told nothing about geography, k-means splits the world's land into three climates that line up on a map.",
-    dot: "Each dot is an equal share of the world's land, about 230,000 km².",
+    tools: ["Python", "scikit-learn", "xarray"],
+    finding: "From weather alone, k-means redrew Nigeria's climate in bands, from wet south to Sahel, and picked out the cooler uplands.",
+    dot: "Each dot on the map is a NASA grid cell, about 55 by 70 km. The rows beside it show yearly rain at that latitude.",
     key: [
-      { colour: 0, label: "Cold and seasonal" },
-      { colour: 1, label: "Hot and dry" },
-      { colour: 2, label: "Warm and wet" },
+      { colour: 0, label: "Wet south" },
+      { colour: 5, label: "Uplands" },
+      { colour: 2, label: "Middle belt" },
+      { colour: 4, label: "Savanna" },
+      { colour: 1, label: "Sahel" },
     ],
-    data: "NASA POWER climate normals for 2001 to 2025, at 579 evenly spaced points on land",
-    links: [{ label: "NASA POWER data", href: "https://power.larc.nasa.gov" }],
+    data: "NASA POWER monthly weather for 1994 to 2024, at 408 land cells covering Nigeria and its borders",
+    links: [gh("NASA-K-MEANS-CLUSTERING"), { label: "NASA POWER data", href: "https://registry.opendata.aws/nasa-power/" }],
     sections: [
       {
         heading: "The question",
         body: [
-          "If you describe a place only by its weather, do the natural groups match the climate regions we already know?",
+          "Travel a thousand kilometres north from the Niger Delta and you pass from mangrove swamp to near desert. Can an algorithm find those zones from weather alone, without being told where anything is?",
         ],
       },
       {
-        heading: "The method",
+        heading: "What I did",
         body: [
-          "Each point is described by six averages: temperature, the gap between its warmest and coldest month, rainfall, humidity, wind and sunlight. The values are scaled so no single unit dominates, then grouped with k-means. Latitude and longitude are left out on purpose.",
-          "The number of groups comes from the silhouette score, which measures how clearly separated the groups are. It peaks at three.",
+          "I read the data straight from NASA's public store on AWS and averaged it into a typical year for each cell. Then I reduced 72 monthly columns to eight features, covering temperature, rainfall, dry months, humidity and wind, so that temperature couldn't win just by having more columns.",
+          "Latitude and longitude stay out of the model. If they were in, neat bands on the map would prove nothing.",
         ],
       },
       {
         heading: "What it shows",
         body: [
-          "The map redraws itself: a cold belt across the north, a dry band through the Sahara, the Middle East and Australia, and the wet tropics between them. Seasonality does much of the work. Cold regions swing 34°C between their warmest and coldest months, the wet tropics only 7°C.",
+          "The bands appear anyway. Knowing only a cell's group explains 87% of the variation in how far north it sits. From the wet south to the Sahel, yearly rain drops from 1,990 mm to 530 mm and the dry season grows from three months to eight.",
+          "One group breaks the pattern. The uplands around the Cameroon border share their latitude with the wet south, but they are about 2°C cooler and get a fifth less rain. The model separated them without seeing a map or any elevation data.",
         ],
       },
       {
         heading: "Limits",
         body: [
-          "Three groups is a coarse view. The UK and Siberia land in the same one, and the silhouette score of 0.40 says the borders are soft. Monthly patterns instead of yearly averages would separate monsoon climates from steady rain.",
-          "This page reruns the method on fresh NASA data. The script is in this site's repository.",
+          "Five groups is a judgement, not the top score. Two groups score 0.51 against 0.36 for five, but they only separate wet from dry. Five scores slightly better than four or six, and it is the smallest number that finds the uplands. Climate changes gradually here, so the borders are soft.",
+          "The study area is a rectangle, so it includes parts of Benin, Niger, Chad and Cameroon.",
         ],
       },
     ],
@@ -122,13 +125,13 @@ export const projects: Project[] = [
     slug: "footystats",
     title: "FootyStats",
     tools: ["R", "Shiny", "ggplot2"],
-    finding: "An app for comparing players across Europe's five biggest leagues, on any two statistics you choose.",
+    finding: "An app for comparing players and teams across Europe's five biggest leagues, on any two statistics you choose, season by season from 2017-18 to 2024-25.",
     dot: "Each dot is one of the 579 outfield players with the most minutes, 2023-24.",
     key: [
       { colour: 0, label: "Midfielders and defenders" },
       { colour: 1, label: "Forwards and wingers" },
     ],
-    data: "Player statistics for the 2023-24 season in the big five European leagues (FBref, through worldfootballR)",
+    data: "Player and team statistics for the big five European leagues, 2017-18 to 2024-25 (FBref, through worldfootballR)",
     when: "Spring 2024",
     links: [
       { label: "Open the app", href: "https://tbanks7.shinyapps.io/FootyStats/" },
@@ -144,19 +147,21 @@ export const projects: Project[] = [
       {
         heading: "What I built",
         body: [
-          "A Shiny app in R that loads a full season from FBref, lets you compare up to four players, and has a plot builder where you pick any two numeric columns and see every player at once. It was my term project for Programming with R.",
+          "A Shiny app in R that lets you compare up to four players side by side, with two plot builders: pick any two statistics and see every player, or every team, at once. It was my term project for Programming with R.",
+          "I later added a season picker. The app now covers eight seasons, from 2017-18 to 2024-25, and opens on 2023-24, the latest season with complete data. The data is prepared once and saved with the app, so it no longer downloads anything when it starts.",
         ],
       },
       {
         heading: "What it shows",
         body: [
-          "The chart above is the app's plot builder set to expected goals and progressive carries. Expected goals measures the quality of chances a player gets; progressive carries measures how often they run the ball towards goal. Finishers such as Harry Kane sit far right, dribblers such as Khvicha Kvaratskhelia sit high, and very few players are both.",
+          "The chart above is the app's plot builder for 2023-24, set to expected goals and progressive carries. Expected goals measures the quality of chances a player gets; progressive carries measures how often they run the ball towards goal. Finishers such as Harry Kane sit far right, dribblers such as Khvicha Kvaratskhelia sit high, and very few players are both.",
         ],
       },
       {
         heading: "Limits",
         body: [
           "Season totals reward players who play the most. Rates per 90 minutes would be fairer to substitutes and to anyone who was injured.",
+          "The free data source behind the app stopped updating in September 2025, so it ends at 2024-25. That season is incomplete: dribbling, defending and discipline stop after the first few matches, and team statistics cover only the first nine. The app says so when you pick it.",
         ],
       },
     ],
@@ -165,15 +170,15 @@ export const projects: Project[] = [
     slug: "ecovision",
     title: "EcoVision",
     tools: ["Python", "TensorFlow", "Next.js"],
-    finding: "Photograph a piece of rubbish and find out which bin it belongs in. The model learned from 5,257 labelled photos.",
-    dot: "Each dot is about nine training photos.",
+    finding: "Photograph a piece of rubbish and find out which bin it belongs in. It was built from 5,257 labelled photos.",
+    dot: "Each dot is about nine photos.",
     key: [
       { colour: 0, label: "Can be recycled or composted" },
       { colour: 1, label: "Goes to landfill" },
     ],
     data: "5,257 photos of waste, sorted into the four bins used on campus",
     when: "November 2024",
-    links: [gh("EcoVision")],
+    links: [{ label: "Open the app", href: "https://eco-vision-sigma.vercel.app/" }, gh("EcoVision")],
     sections: [
       {
         heading: "The question",
@@ -184,19 +189,19 @@ export const projects: Project[] = [
       {
         heading: "What we built",
         body: [
-          "Two of us built EcoVision at a Trent University hackathon. We assembled a dataset around the university's own four bins, trained an image classifier in TensorFlow, and put it behind a Next.js interface. It reached 94% accuracy on our hackathon data.",
+          "Two of us built EcoVision at a Trent University hackathon. We assembled a dataset around the university's own four bins, trained an image classifier in TensorFlow, and put it behind a Next.js interface. I later retrained it, and it puts 97% of the 1,051 photos held back for testing in the right bin.",
         ],
       },
       {
         heading: "What the data shows",
         body: [
-          "The classes are uneven. There are almost three photos of paper for every photo of landfill waste, so a model can score well overall while being weakest on the bin where mistakes matter.",
+          "The classes are uneven. There are almost three photos of paper for every photo of landfill waste, so a model can score well overall while being weakest on the bin where mistakes matter. That is why I checked each bin separately: the retrained model gets between 97% and 99% right in all four.",
         ],
       },
       {
         heading: "Limits",
         body: [
-          "One accuracy number hides that imbalance. The next step is to report recall for each bin, and to test on photos taken in real kitchens and corridors instead of photos from the same source as the training set.",
+          "The test photos come from the same collection as the training photos, so expect lower accuracy on a real phone photo. None of them show glass, which belongs with containers. The next step is to add glass and to test on photos taken in real kitchens and corridors.",
         ],
       },
     ],

@@ -34,5 +34,12 @@ To rebuild them, clone the project repositories into one folder and run:
 python scripts/prepare_data.py <folder of cloned repositories> <FootyStats players csv> <EcoVision image folder>
 ```
 
-`scripts/fetch_climate.py` downloads the NASA POWER climate averages behind the clustering project and saves them to
-`scripts/raw/climate.csv`. It takes more than ten minutes. The scripts need pandas, numpy and scikit-learn.
+The climate project has one extra step. This runs the analysis from a clone of
+[NASA-K-MEANS-CLUSTERING](https://github.com/TBanks7/NASA-K-MEANS-CLUSTERING) and saves its results to `scripts/raw/`:
+
+```bash
+python scripts/nigeria_climate.py <folder of that repository>
+```
+
+Run it before `prepare_data.py` if you change the clustering. It needs that project's `requirements.txt` installed.
+`prepare_data.py` needs pandas and numpy.

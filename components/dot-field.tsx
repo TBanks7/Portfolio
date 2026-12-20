@@ -16,7 +16,7 @@ const W = 1000;
 const H = 800;
 const MOVE = 650;
 const STAGGER = 260;
-const TOKENS = ["--dot-base", "--dot-accent", "--dot-third", "--dot-faint"];
+const TOKENS = ["--dot-base", "--dot-accent", "--dot-third", "--dot-faint", "--dot-fourth", "--dot-fifth"];
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 

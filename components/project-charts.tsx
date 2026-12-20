@@ -66,25 +66,31 @@ const charts: Record<Slug, { main: () => React.ReactNode; second?: () => React.R
   "climate-clustering": {
     main: () => {
       const { clusters, points } = data["climate-clustering"];
+      const names = clusters.reduce<string[]>((all, c) => ((all[c.colour] = c.name), all), []);
       return (
         <div className="space-y-12">
-          <FieldFrame slug="climate-clustering" title="Three climates, found without a map">
+          <Frame
+            title="Nigeria, sorted by weather alone"
+            note="Each dot is one NASA grid cell, about 55 by 70 km. Grey dots are sea, which was left out."
+            items={bySlug["climate-clustering"].key}
+          >
             <DotMap
               points={points}
-              names={clusters.map((c) => c.name)}
-              summary="World map of 579 land points in three groups. Cold and seasonal covers the north. Hot and dry covers the Sahara, the Middle East, southern Africa and Australia. Warm and wet covers the tropics."
+              names={names}
+              summary="Map of 408 land cells covering Nigeria and its borders, in five groups. From south to north: the wet south with Lagos and Port Harcourt, the middle belt with Abuja, the savanna with Kano, and the Sahel with Maiduguri. The uplands sit in the south-east, beside Cameroon."
             />
-          </FieldFrame>
+          </Frame>
           <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Average climate of each group">
             <DataTable
-              head={["Group average", "Temperature", "Seasonal swing", "Rain per day", "Humidity", "Points"]}
-              rows={clusters.map((c) => [
+              head={["Group average", "Rain a year", "Dry months", "Humidity", "Temperature", "Seasonal swing", "Cells"]}
+              rows={bySlug["climate-clustering"].key.map(({ colour }) => clusters.find((c) => c.colour === colour)!).map((c) => [
                 c.name,
-                `${c.temp.toFixed(1)}°C`,
-                `${c.temp_range.toFixed(1)}°C`,
-                `${c.precip} mm`,
-                `${Math.round(c.humidity)}%`,
-                c.points,
+                `${int(Math.round(c.precip_total))} mm`,
+                c.dry_months.toFixed(1),
+                `${Math.round(c.rh2m_mean)}%`,
+                `${c.t2m_mean.toFixed(1)}°C`,
+                `${c.t2m_annual_range.toFixed(1)}°C`,
+                c.cells,
               ])}
             />
           </div>
@@ -93,8 +99,8 @@ const charts: Record<Slug, { main: () => React.ReactNode; second?: () => React.R
     },
     second: () => (
       <Frame
-        title="Why three groups"
-        note="Silhouette score for each number of groups. Higher means the groups are more clearly separated."
+        title="Choosing the number of groups"
+        note="Silhouette score for each number of groups. Higher means the groups are more clearly separated. Five is the choice shown on this page."
       >
         <Columns
           axis="Number of groups"
@@ -102,7 +108,7 @@ const charts: Record<Slug, { main: () => React.ReactNode; second?: () => React.R
             name: String(s.k),
             value: s.score,
             label: s.score.toFixed(2),
-            colour: s.k === 3 ? 0 : 3,
+            colour: s.k === 5 ? 0 : 3,
           }))}
         />
       </Frame>
@@ -130,7 +136,7 @@ const charts: Record<Slug, { main: () => React.ReactNode; second?: () => React.R
   },
 
   ecovision: {
-    main: () => <FieldFrame slug="ecovision" title="What the model learned from" />,
+    main: () => <FieldFrame slug="ecovision" title="What the model was built from" />,
     second: () => (
       <Frame title="Training photos in each bin">
         <Bars

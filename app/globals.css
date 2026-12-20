@@ -20,6 +20,10 @@
   --orange-500: #e8692f;
   --teal-600: #0e9384;
   --teal-500: #12a594;
+  --brown-600: #885000;
+  --brown-500: #886000;
+  --plum-600: #783870;
+  --plum-500: #904888;
 }
 
 /* 2. Semantic: what a value is for. Themes only change this layer. */
@@ -34,6 +38,8 @@
   --dot-accent: var(--orange-600);
   --dot-third: var(--teal-600);
   --dot-faint: var(--paper-400);
+  --dot-fourth: var(--brown-600);
+  --dot-fifth: var(--plum-600);
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -46,6 +52,8 @@
   --dot-accent: var(--orange-500);
   --dot-third: var(--teal-500);
   --dot-faint: var(--navy-600);
+  --dot-fourth: var(--brown-500);
+  --dot-fifth: var(--plum-500);
 }
 
 /* 3. Tailwind names for the semantic layer */
@@ -60,6 +68,8 @@
   --color-accent: var(--dot-accent);
   --color-third: var(--dot-third);
   --color-faint: var(--dot-faint);
+  --color-fourth: var(--dot-fourth);
+  --color-fifth: var(--dot-fifth);
   --font-sans: var(--font-schibsted), system-ui, sans-serif;
   --text-small: 0.9375rem;
   --text-small--line-height: 1.5;
