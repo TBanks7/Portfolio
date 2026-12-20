@@ -1,0 +1,147 @@
+@import "tailwindcss";
+
+/* 1. Primitives: raw values, never used directly in components */
+:root {
+  --paper-50: #f1f3fb;
+  --paper-0: #ffffff;
+  --paper-200: #d9deef;
+  --paper-400: #b7bed6;
+  --navy-950: #10132a;
+  --navy-900: #191d3a;
+  --navy-800: #12163a;
+  --navy-700: #2b3054;
+  --navy-600: #434a78;
+  --slate-600: #545b7e;
+  --slate-300: #a3a9cc;
+  --mist-50: #eef0fb;
+  --blue-600: #2746e0;
+  --blue-400: #6f87ff;
+  --orange-600: #e8501a;
+  --orange-500: #e8692f;
+  --teal-600: #0e9384;
+  --teal-500: #12a594;
+}
+
+/* 2. Semantic: what a value is for. Themes only change this layer. */
+:root {
+  color-scheme: light;
+  --ground: var(--paper-50);
+  --raised: var(--paper-0);
+  --ink: var(--navy-800);
+  --ink-soft: var(--slate-600);
+  --line: var(--paper-200);
+  --dot-base: var(--blue-600);
+  --dot-accent: var(--orange-600);
+  --dot-third: var(--teal-600);
+  --dot-faint: var(--paper-400);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: var(--navy-950);
+  --raised: var(--navy-900);
+  --ink: var(--mist-50);
+  --ink-soft: var(--slate-300);
+  --line: var(--navy-700);
+  --dot-base: var(--blue-400);
+  --dot-accent: var(--orange-500);
+  --dot-third: var(--teal-500);
+  --dot-faint: var(--navy-600);
+}
+
+/* 3. Tailwind names for the semantic layer */
+@theme inline {
+  --color-*: initial;
+  --color-ground: var(--ground);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-soft: var(--ink-soft);
+  --color-line: var(--line);
+  --color-main: var(--dot-base);
+  --color-accent: var(--dot-accent);
+  --color-third: var(--dot-third);
+  --color-faint: var(--dot-faint);
+  --font-sans: var(--font-schibsted), system-ui, sans-serif;
+  --text-small: 0.9375rem;
+  --text-small--line-height: 1.5;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.6;
+  --text-row: 1.3125rem;
+  --text-row--line-height: 1.3;
+  --text-lead: clamp(1.25rem, 1.05rem + 0.8vw, 1.625rem);
+  --text-lead--line-height: 1.4;
+  --text-head: clamp(1.5rem, 1.3rem + 0.8vw, 2rem);
+  --text-head--line-height: 1.2;
+  --text-title: clamp(2.25rem, 1.7rem + 2.2vw, 3.5rem);
+  --text-title--line-height: 1.06;
+}
+
+@layer base {
+  html {
+    background: var(--ground);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font-size: var(--text-body);
+    line-height: 1.6;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  :focus-visible {
+    outline: 2px solid var(--dot-base);
+    outline-offset: 4px;
+    border-radius: 4px;
+  }
+  ::selection {
+    background: var(--dot-base);
+    color: var(--ground);
+  }
+}
+
+@utility wrap {
+  width: 100%;
+  max-width: 82rem;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 4vw, 3rem);
+}
+
+@utility link {
+  color: var(--dot-base);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  &:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+/* Labels that sit on top of the dot field */
+.field-label {
+  position: absolute;
+  white-space: nowrap;
+  font-size: clamp(0.75rem, 2.1cqw, 0.9375rem);
+  line-height: 1;
+  color: var(--ink);
+  transform: translate(var(--tx), -70%);
+  animation: label-in 300ms 450ms ease-out backwards;
+}
+@keyframes label-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
